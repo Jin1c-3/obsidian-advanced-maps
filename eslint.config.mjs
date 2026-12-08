@@ -13,12 +13,20 @@ import tseslint from 'typescript-eslint';
 import obsidianmd from 'eslint-plugin-obsidianmd';
 import globals from 'globals';
 
+// JavaScript and TypeScript rules belong on JavaScript and TypeScript only.
+// The obsidianmd config also lints manifest.json, package.json and LICENSE,
+// through @eslint/json and its own plain-text language, whose SourceCode is not
+// an ESLint SourceCode: core rules crash on it ("sourceCode.getAllComments is
+// not a function") and type-checked rules ask for a TypeScript program.
+const sourceFiles = ['**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'];
+const onSourceFiles = (config) => (config.files ? config : { ...config, files: sourceFiles });
+
 export default tseslint.config(
 	{
 		ignores: ['node_modules/', 'coverage/', 'main.js', 'main.js.map', 'dist/', 'website/'],
 	},
-	js.configs.recommended,
-	...tseslint.configs.recommendedTypeChecked,
+	onSourceFiles(js.configs.recommended),
+	...tseslint.configs.recommendedTypeChecked.map(onSourceFiles),
 	...obsidianmd.configs.recommended,
 	{
 		files: ['**/*.ts', '**/*.mts'],
